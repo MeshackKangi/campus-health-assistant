@@ -1,0 +1,62 @@
+# The clinic's records server and a second server standing in for the partner hospital.
+# Simulated data only. Ports are open to this computer alone.
+#
+#   docker compose up -d
+#
+# If containers start but the ports never answer (Docker networking problem), use:
+#   docker compose -f docker-compose.yml -f docker-compose.host.yml up -d
+name: student-referral
+
+x-fhir: &fhir
+  image: hapiproject/hapi:v8.8.0-1
+  mem_limit: 1100m
+  restart: "no"
+  depends_on:
+    db:
+      condition: service_healthy
+
+x-fhir-env: &fhir-env
+  JAVA_TOOL_OPTIONS: -Xmx640m -XX:MaxMetaspaceSize=320m -XX:+UseSerialGC
+  spring.datasource.username: referral
+  spring.datasource.password: simulated-data-only
+  spring.datasource.driverClassName: org.postgresql.Driver
+  spring.jpa.properties.hibernate.dialect: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
+  spring.jpa.properties.hibernate.search.enabled: "false"
+  hapi.fhir.fhir_version: R4
+  hapi.fhir.allow_external_references: "false"
+  hapi.fhir.enforce_referential_integrity_on_write: "true"
+
+services:
+  db:
+    image: postgres:16-alpine
+    mem_limit: 300m
+    environment:
+      POSTGRES_USER: referral
+      POSTGRES_PASSWORD: simulated-data-only
+      POSTGRES_DB: clinic
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p $${PGPORT:-5432} -U referral -d hospital"]
+      interval: 3s
+      retries: 30
+
+  clinic-fhir:
+    <<: *fhir
+    ports: ["127.0.0.1:8090:8080"]
+    environment:
+      <<: *fhir-env
+      spring.datasource.url: jdbc:postgresql://db:5432/clinic
+      hapi.fhir.server_address: http://localhost:8090/fhir
+
+  hospital-fhir:
+    <<: *fhir
+    ports: ["127.0.0.1:8091:8080"]
+    environment:
+      <<: *fhir-env
+      spring.datasource.url: jdbc:postgresql://db:5432/hospital
+      hapi.fhir.server_address: http://localhost:8091/fhir
+
+volumes:
+  db-data:

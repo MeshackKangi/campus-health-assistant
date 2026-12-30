@@ -1,0 +1,23 @@
+# Uses the computer's own network when Docker's internal one does not work (Linux only).
+services:
+  db:
+    network_mode: host
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-p", "55441"]
+    environment:
+      PGPORT: "55441"
+  clinic-fhir:
+    network_mode: host
+    ports: !reset []
+    environment:
+      server.port: "8090"
+      server.address: 127.0.0.1
+      management.server.port: "8090"
+      spring.datasource.url: jdbc:postgresql://127.0.0.1:55441/clinic
+  hospital-fhir:
+    network_mode: host
+    ports: !reset []
+    environment:
+      server.port: "8091"
+      server.address: 127.0.0.1
+      management.server.port: "8091"
+      spring.datasource.url: jdbc:postgresql://127.0.0.1:55441/hospital
