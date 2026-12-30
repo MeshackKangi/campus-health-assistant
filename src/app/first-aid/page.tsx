@@ -1,17 +1,13 @@
 'use client';
 
 import AppointmentCountdownBanner from '@/components/AppointmentCountdownBanner';
+import EmergencyNotice from '@/components/EmergencyNotice';
 import { useAuth } from '@/components/SupabaseProvider';
+import { hasRedFlags, type FirstAidResult } from '@/lib/healthAssistant';
+import { requestGuidance } from '@/lib/requestGuidance';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
-type FirstAidResult = {
-  summary: string;
-  tips: string[];
-  getHelp: string[];
-  note: string;
-};
 
 const PROBLEMS = [
   { value: 'bruises', label: 'Bruises' },
@@ -29,6 +25,7 @@ export default function FirstAidPage() {
   const [details, setDetails] = useState('');
   const [result, setResult] = useState<FirstAidResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [emergency, setEmergency] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,7 +54,8 @@ export default function FirstAidPage() {
               Tell the assistant what is happening and get calm first-aid tips
             </h1>
             <p className="mt-4 text-sm leading-7 text-slate-600">
-              
+              Choose the closest match and describe what happened. If someone is in
+              danger, call for emergency help first.
             </p>
 
             <form
@@ -66,15 +64,15 @@ export default function FirstAidPage() {
                 setAiLoading(true);
                 setAiError(null);
                 setResult(null);
+                // Checked here too, because the model can take minutes to answer.
+                setEmergency(hasRedFlags(details));
                 try {
-                  const res = await fetch('/api/health-ai', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ type: 'firstaid', problem, details }),
-                  });
-                  const data = await res.json();
-                  if (!res.ok) throw new Error(data.error ?? 'Request failed');
-                  setResult(data);
+                  setResult(
+                    await requestGuidance<FirstAidResult>({
+                      type: 'firstaid',
+                      input: { problem, details },
+                    })
+                  );
                 } catch (err) {
                   setAiError(err instanceof Error ? err.message : 'Something went wrong');
                 } finally {
@@ -106,6 +104,8 @@ export default function FirstAidPage() {
                 </label>
                 <textarea
                   rows={5}
+                  maxLength={2000}
+                  required={problem === 'other'}
                   value={details}
                   onChange={(event) => setDetails(event.target.value)}
                   placeholder="Describe what happened, how long ago it happened, and whether the person is in severe pain or bleeding."
@@ -127,6 +127,8 @@ export default function FirstAidPage() {
             <p className="text-sm font-semibold uppercase tracking-[0.24em] text-teal-700">
               Guidance Panel
             </p>
+
+            {emergency && <EmergencyNotice />}
 
             {aiError && (
               <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
@@ -175,7 +177,7 @@ export default function FirstAidPage() {
                   </ul>
                 </div>
               </div>
-            ) : (
+            ) : aiLoading ? null : (
               <div className="mt-5 rounded-3xl bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
                 Choose a problem and submit the form to see first-aid support
                 tips here.

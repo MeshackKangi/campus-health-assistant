@@ -10,16 +10,73 @@ export type FirstAidFormInput = {
   details: string;
 };
 
+type GuidanceMeta = {
+  /** True when the student's own words contain a red-flag phrase. */
+  emergency: boolean;
+  source: 'ai' | 'builtin';
+  note: string;
+};
+
+export type SymptomResult = GuidanceMeta & {
+  urgency: string;
+  likelyConcern: string;
+  recommendations: string[];
+};
+
+export type FirstAidResult = GuidanceMeta & {
+  summary: string;
+  tips: string[];
+  getHelp: string[];
+};
+
+/** Most to least urgent. */
+export const URGENCY_LEVELS = [
+  'Urgent attention suggested',
+  'Medical review recommended soon',
+  'Monitor and use supportive care',
+];
+
+// Plain phrase matching: "no chest pain" also matches. Over-warning is the safer mistake.
 const URGENT_KEYWORDS = [
   'chest pain',
+  'chest tightness',
   'trouble breathing',
   'difficulty breathing',
+  'struggling to breathe',
+  "can't breathe",
+  'cant breathe',
+  'cannot breathe',
+  'not breathing',
+  'shortness of breath',
+  'short of breath',
   'fainting',
+  'fainted',
+  'passed out',
   'seizure',
+  'convulsion',
   'unconscious',
+  'unresponsive',
   'heavy bleeding',
-  'suicidal',
+  'bleeding heavily',
+  "bleeding won't stop",
+  'coughing blood',
+  'coughing up blood',
+  'vomiting blood',
+  'slurred speech',
+  'overdose',
+  'poison',
+  'suicid',
+  'kill myself',
+  'end my life',
+  'self-harm',
+  'self harm',
+  'want to hurt myself',
 ];
+
+export function hasRedFlags(text: string) {
+  const normalized = text.toLowerCase().replace(/[\u2018\u2019]/g, "'");
+  return URGENT_KEYWORDS.some((keyword) => normalized.includes(keyword));
+}
 
 const SOON_KEYWORDS = [
   'fever',
@@ -35,11 +92,10 @@ function getCombinedSymptomText(input: SymptomFormInput) {
   return `${input.symptoms.join(', ')} ${input.additionalDetails}`.toLowerCase();
 }
 
-export function buildSymptomGuidance(input: SymptomFormInput) {
+export function buildSymptomGuidance(input: SymptomFormInput): SymptomResult {
   const combinedText = getCombinedSymptomText(input);
-  const isUrgent =
-    input.severity === 'severe' ||
-    URGENT_KEYWORDS.some((keyword) => combinedText.includes(keyword));
+  const emergency = hasRedFlags(combinedText);
+  const isUrgent = input.severity === 'severe' || emergency;
   const needsSoonReview =
     !isUrgent &&
     (input.severity === 'moderate' ||
@@ -47,10 +103,10 @@ export function buildSymptomGuidance(input: SymptomFormInput) {
       SOON_KEYWORDS.some((keyword) => combinedText.includes(keyword)));
 
   const urgency = isUrgent
-    ? 'Urgent attention suggested'
+    ? URGENCY_LEVELS[0]
     : needsSoonReview
-      ? 'Medical review recommended soon'
-      : 'Monitor and use supportive care';
+      ? URGENCY_LEVELS[1]
+      : URGENCY_LEVELS[2];
 
   const likelyConcern = isUrgent
     ? 'Your symptoms include signs that deserve prompt medical attention rather than self-monitoring alone.'
@@ -80,7 +136,9 @@ export function buildSymptomGuidance(input: SymptomFormInput) {
     urgency,
     likelyConcern,
     recommendations,
-    note: 'This is a preliminary assistant review, not a confirmed medical diagnosis. MedGemma can later replace this with a stronger clinical model.',
+    emergency,
+    source: 'builtin',
+    note: 'Built-in guidance based on general rules, not an AI assessment or a medical diagnosis.',
   };
 }
 
@@ -145,7 +203,9 @@ const FIRST_AID_LIBRARY: Record<
   },
 };
 
-export function buildFirstAidGuidance(input: FirstAidFormInput) {
+export const FIRST_AID_PROBLEMS = [...Object.keys(FIRST_AID_LIBRARY), 'other'];
+
+export function buildFirstAidGuidance(input: FirstAidFormInput): FirstAidResult {
   const libraryMatch = FIRST_AID_LIBRARY[input.problem] ?? {
     summary:
       'Start with scene safety, keep the person calm, and focus on the main risk like bleeding, breathing, or severe pain.',
@@ -161,6 +221,8 @@ export function buildFirstAidGuidance(input: FirstAidFormInput) {
 
   return {
     ...libraryMatch,
-    note: `Current issue: ${input.problem}. This is supportive first-aid guidance and not a replacement for emergency care. MedGemma can later be connected for richer context-aware advice.`,
+    emergency: hasRedFlags(input.details),
+    source: 'builtin',
+    note: 'Built-in first-aid guidance. Not a substitute for emergency care.',
   };
 }

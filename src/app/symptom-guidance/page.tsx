@@ -1,17 +1,13 @@
 'use client';
 
 import AppointmentCountdownBanner from '@/components/AppointmentCountdownBanner';
+import EmergencyNotice from '@/components/EmergencyNotice';
 import { useAuth } from '@/components/SupabaseProvider';
+import { URGENCY_LEVELS, hasRedFlags, type SymptomResult } from '@/lib/healthAssistant';
+import { requestGuidance } from '@/lib/requestGuidance';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-
-type SymptomResult = {
-  urgency: string;
-  likelyConcern: string;
-  recommendations: string[];
-  note: string;
-};
 
 const COMMON_SYMPTOMS = [
   'Headache',
@@ -33,6 +29,7 @@ export default function SymptomGuidancePage() {
   const [severity, setSeverity] = useState('mild');
   const [result, setResult] = useState<SymptomResult | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [emergency, setEmergency] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,24 +50,25 @@ export default function SymptomGuidancePage() {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    setAiLoading(true);
     setAiError(null);
     setResult(null);
+    setEmergency(false);
+
+    if (selectedSymptoms.length === 0 && !additionalDetails.trim()) {
+      setAiError('Choose at least one symptom or describe how you feel.');
+      return;
+    }
+
+    // Checked here too, because the model can take minutes to answer.
+    setEmergency(hasRedFlags(additionalDetails));
+    setAiLoading(true);
     try {
-      const res = await fetch('/api/health-ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      setResult(
+        await requestGuidance<SymptomResult>({
           type: 'symptom',
-          symptoms: selectedSymptoms,
-          additionalDetails,
-          duration,
-          severity,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Request failed');
-      setResult(data);
+          input: { symptoms: selectedSymptoms, additionalDetails, duration, severity },
+        })
+      );
     } catch (err) {
       setAiError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
@@ -96,7 +94,8 @@ export default function SymptomGuidancePage() {
               Describe how you feel and get a structured next-step review
             </h1>
             <p className="mt-4 text-sm leading-7 text-slate-600">
-              
+              Choose what applies and add any detail that might help. The result is
+              guidance only and does not replace a clinician.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-6">
@@ -111,6 +110,7 @@ export default function SymptomGuidancePage() {
                       <button
                         key={symptom}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => toggleSymptom(symptom)}
                         className={`rounded-full px-4 py-2 text-sm font-medium transition ${
                           active
@@ -133,6 +133,7 @@ export default function SymptomGuidancePage() {
                   value={additionalDetails}
                   onChange={(event) => setAdditionalDetails(event.target.value)}
                   rows={5}
+                  maxLength={2000}
                   placeholder="Describe what you are feeling, when it started, and anything that makes it better or worse."
                   className="mt-2 w-full rounded-3xl border border-slate-300 bg-slate-50 px-4 py-4 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-100"
                 />
@@ -185,6 +186,8 @@ export default function SymptomGuidancePage() {
               Assistant Output
             </p>
 
+            {emergency && <EmergencyNotice />}
+
             {aiError && (
               <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
                 {aiError}
@@ -230,9 +233,18 @@ export default function SymptomGuidancePage() {
                   </ul>
                 </div>
 
+                {!result.emergency && result.urgency !== URGENCY_LEVELS[2] && (
+                  <Link
+                    href="/appointments"
+                    className="inline-flex rounded-full bg-teal-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-teal-800"
+                  >
+                    Plan a clinic visit
+                  </Link>
+                )}
+
                 <p className="text-xs leading-6 text-slate-500">{result.note}</p>
               </div>
-            ) : (
+            ) : aiLoading ? null : (
               <div className="mt-5 rounded-3xl bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
                 Submit your symptoms to see a structured guidance summary here.
               </div>
