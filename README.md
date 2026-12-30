@@ -6,7 +6,7 @@ A student health support platform built for **Maseno University**. It provides A
 
 - **Symptom Guidance** — Describe your symptoms and receive an AI-assessed urgency level, likely concern analysis, and personalised recommendations powered by MedGemma.
 - **First-Aid Help** — Get step-by-step first-aid instructions tailored to the specific situation, with clear guidance on when to seek emergency care.
-- **Appointment Booking** — Schedule and track upcoming clinic visits with countdown reminders.
+- **Appointment Booking** — Record clinic visits, get countdown reminders, and cancel or complete them.
 - **Health Journal** — Log mood, energy, symptoms, and self-care plans in a private, timestamped journal.
 - **Authentication** — Secure login via Google OAuth or email/password, with personalised usernames.
 
@@ -16,16 +16,16 @@ A student health support platform built for **Maseno University**. It provides A
 |-------|-----------|
 | Frontend | Next.js 16 (App Router), React 19, Tailwind CSS v4 |
 | Backend | Next.js API Routes, Supabase (Auth + PostgreSQL) |
-| AI Model | Google MedGemma 4B-IT (local via PyTorch or cloud via HuggingFace) |
+| AI Model | Google MedGemma 4B on a self-hosted, OpenAI-compatible server |
 | Deployment | Vercel |
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20.9+
 - A Supabase project with Auth and database configured
-- Python 3.10+ (only for local AI mode)
+- A MedGemma model server (optional; built-in guidance is used without one)
 
 ### Installation
 
@@ -41,11 +41,9 @@ Create a `.env.local` file:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your_supabase_anon_key
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-HUGGINGFACE_API_TOKEN=your_hf_token
-AI_PROVIDER=cloud
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY=your_supabase_publishable_key
+GEMMA_SERVER_URL=https://your-model-server
+GEMMA_API_KEY=your_model_server_key
 ```
 
 ### Run the App
@@ -56,22 +54,19 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-### Local AI Mode (Optional)
+### AI Model Server
 
-To run MedGemma locally instead of using the cloud API:
+The assistant calls a self-hosted, OpenAI-compatible server at `GEMMA_SERVER_URL/v1/chat/completions` and requests the `medgemma:4b` model.
 
-1. Set `AI_PROVIDER=local` in `.env.local`
-2. Start the Python model server:
+If the server is not configured, is unreachable, or returns an unusable reply, students get the built-in guidance from `src/lib/healthAssistant.ts` instead. Phrases such as "chest pain" always show an emergency notice, and the model cannot lower the urgency of symptoms that contain them.
+
+### Checks
 
 ```bash
-cd medgemma-backend
-medgemma_env\Scripts\activate
-python server.py
+npm test          # needs Node.js 22.18+
+npm run typecheck
+npm run lint
 ```
-
-3. Wait for "Model ready" then start the Next.js app in a separate terminal.
-
-> Local mode requires the MedGemma model downloaded via HuggingFace and runs on CPU. Expect 3-7 minutes per response without a GPU.
 
 ## Project Structure
 
@@ -79,7 +74,7 @@ python server.py
 src/
   app/
     (auth)/          Login and signup pages
-    api/health-ai/   AI backend route (cloud/local switch)
+    api/health-ai/   AI guidance route (sign-in required)
     dashboard/       Main hub after login
     symptom-guidance/ Symptom assessment tool
     first-aid/       First-aid guidance tool
@@ -88,6 +83,7 @@ src/
   components/        Reusable UI components
   lib/               Health logic and Supabase client
   utils/supabase/    Server and client Supabase helpers
+tests/             Unit tests for the logic in src/lib
 ```
 
 ## License
