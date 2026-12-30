@@ -13,6 +13,8 @@ export async function GET(request: Request) {
     await supabase.auth.exchangeCodeForSession(code);
   }
 
-  const safeNext = next.startsWith("/") ? next : "/dashboard";
-  return NextResponse.redirect(new URL(safeNext, requestUrl.origin));
+  // "//other.site" also starts with "/", so compare the final origin instead
+  const fallback = new URL("/dashboard", requestUrl.origin);
+  const target = URL.canParse(next, requestUrl.origin) ? new URL(next, requestUrl.origin) : fallback;
+  return NextResponse.redirect(target.origin === requestUrl.origin ? target : fallback);
 }
