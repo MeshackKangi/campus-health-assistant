@@ -99,10 +99,10 @@ export default function SymptomGuidancePage() {
             </p>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-6">
-              <div>
-                <label className="block text-sm font-semibold text-slate-700">
+              <fieldset>
+                <legend className="block text-sm font-semibold text-slate-700">
                   Common symptoms
-                </label>
+                </legend>
                 <div className="mt-3 flex flex-wrap gap-3">
                   {COMMON_SYMPTOMS.map((symptom) => {
                     const active = selectedSymptoms.includes(symptom);
@@ -123,13 +123,14 @@ export default function SymptomGuidancePage() {
                     );
                   })}
                 </div>
-              </div>
+              </fieldset>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="extra-details" className="block text-sm font-semibold text-slate-700">
                   Extra details
                 </label>
                 <textarea
+                  id="extra-details"
                   value={additionalDetails}
                   onChange={(event) => setAdditionalDetails(event.target.value)}
                   rows={5}
@@ -141,10 +142,11 @@ export default function SymptomGuidancePage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label htmlFor="duration" className="block text-sm font-semibold text-slate-700">
                     Duration
                   </label>
                   <select
+                    id="duration"
                     value={duration}
                     onChange={(event) => setDuration(event.target.value)}
                     className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-100"
@@ -156,10 +158,11 @@ export default function SymptomGuidancePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label htmlFor="severity" className="block text-sm font-semibold text-slate-700">
                     Severity
                   </label>
                   <select
+                    id="severity"
                     value={severity}
                     onChange={(event) => setSeverity(event.target.value)}
                     className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-100"
@@ -178,6 +181,8 @@ export default function SymptomGuidancePage() {
               >
                 {aiLoading ? 'Analysing…' : 'Submit symptoms'}
               </button>
+
+              {emergency && <EmergencyNotice />}
             </form>
           </section>
 
@@ -185,8 +190,6 @@ export default function SymptomGuidancePage() {
             <p className="text-sm font-semibold uppercase tracking-[0.24em] text-teal-700">
               Assistant Output
             </p>
-
-            {emergency && <EmergencyNotice />}
 
             {aiError && (
               <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">

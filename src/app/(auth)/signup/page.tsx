@@ -106,10 +106,11 @@ export default function SignUp() {
           </p>
         )}
 
-        <label className="mt-6 block text-sm font-semibold text-slate-700">
+        <label htmlFor="username" className="mt-6 block text-sm font-semibold text-slate-700">
           Username
         </label>
         <input
+          id="username"
           type="text"
           required
           minLength={3}
@@ -124,10 +125,11 @@ export default function SignUp() {
           Letters, numbers, and underscores only.
         </p>
 
-        <label className="mt-5 block text-sm font-semibold text-slate-700">
+        <label htmlFor="email-address" className="mt-5 block text-sm font-semibold text-slate-700">
           Email address
         </label>
         <input
+          id="email-address"
           type="email"
           required
           placeholder="you@example.com"
@@ -136,10 +138,11 @@ export default function SignUp() {
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <label className="mt-5 block text-sm font-semibold text-slate-700">
+        <label htmlFor="password" className="mt-5 block text-sm font-semibold text-slate-700">
           Password
         </label>
         <input
+          id="password"
           type="password"
           required
           minLength={6}

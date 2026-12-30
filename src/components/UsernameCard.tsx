@@ -102,10 +102,11 @@ export default function UsernameCard({
       </p>
 
       <form onSubmit={handleSave} className="mt-6">
-        <label className="block text-sm font-semibold text-slate-700">
+        <label htmlFor="preferred-username" className="block text-sm font-semibold text-slate-700">
           Preferred username
         </label>
         <input
+          id="preferred-username"
           type="text"
           required
           minLength={3}

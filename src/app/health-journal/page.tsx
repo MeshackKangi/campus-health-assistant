@@ -174,10 +174,11 @@ export default function HealthJournalPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="entry-title" className="block text-sm font-semibold text-slate-700">
                   Entry title
                 </label>
                 <input
+                  id="entry-title"
                   type="text"
                   required
                   value={title}
@@ -189,10 +190,11 @@ export default function HealthJournalPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label htmlFor="mood" className="block text-sm font-semibold text-slate-700">
                     Mood
                   </label>
                   <select
+                    id="mood"
                     value={mood}
                     onChange={(event) => setMood(event.target.value)}
                     className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-100"
@@ -206,10 +208,11 @@ export default function HealthJournalPage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700">
+                  <label htmlFor="energy-level" className="block text-sm font-semibold text-slate-700">
                     Energy level: {energyLevel}/5
                   </label>
                   <input
+                    id="energy-level"
                     type="range"
                     min="1"
                     max="5"
@@ -221,10 +224,11 @@ export default function HealthJournalPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="symptoms-or-physical-changes" className="block text-sm font-semibold text-slate-700">
                   Symptoms or physical changes
                 </label>
                 <textarea
+                  id="symptoms-or-physical-changes"
                   rows={3}
                   value={symptoms}
                   onChange={(event) => setSymptoms(event.target.value)}
@@ -234,10 +238,11 @@ export default function HealthJournalPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="journal-notes" className="block text-sm font-semibold text-slate-700">
                   Journal notes
                 </label>
                 <textarea
+                  id="journal-notes"
                   rows={5}
                   required
                   value={notes}
@@ -248,10 +253,11 @@ export default function HealthJournalPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="selfcare-plan" className="block text-sm font-semibold text-slate-700">
                   Self-care plan
                 </label>
                 <textarea
+                  id="selfcare-plan"
                   rows={3}
                   value={selfCarePlan}
                   onChange={(event) => setSelfCarePlan(event.target.value)}

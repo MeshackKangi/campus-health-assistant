@@ -71,10 +71,11 @@ export default function Login() {
           </p>
         )}
 
-        <label className="mt-6 block text-sm font-semibold text-slate-700">
+        <label htmlFor="email-address" className="mt-6 block text-sm font-semibold text-slate-700">
           Email address
         </label>
         <input
+          id="email-address"
           type="email"
           required
           placeholder="you@example.com"
@@ -83,10 +84,11 @@ export default function Login() {
           onChange={(e) => setEmail(e.target.value)}
         />
 
-        <label className="mt-5 block text-sm font-semibold text-slate-700">
+        <label htmlFor="password" className="mt-5 block text-sm font-semibold text-slate-700">
           Password
         </label>
         <input
+          id="password"
           type="password"
           required
           className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-100"

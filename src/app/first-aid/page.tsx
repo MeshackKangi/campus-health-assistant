@@ -82,10 +82,11 @@ export default function FirstAidPage() {
               className="mt-8 space-y-6"
             >
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="current-problem" className="block text-sm font-semibold text-slate-700">
                   Current problem
                 </label>
                 <select
+                  id="current-problem"
                   value={problem}
                   onChange={(event) => setProblem(event.target.value)}
                   className="mt-2 w-full rounded-2xl border border-slate-300 bg-slate-50 px-4 py-3 text-slate-900 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-4 focus:ring-teal-100"
@@ -99,10 +100,11 @@ export default function FirstAidPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="extra-details" className="block text-sm font-semibold text-slate-700">
                   Extra details
                 </label>
                 <textarea
+                  id="extra-details"
                   rows={5}
                   maxLength={2000}
                   required={problem === 'other'}
@@ -120,6 +122,8 @@ export default function FirstAidPage() {
               >
                 {aiLoading ? 'Analysing…' : 'Get first-aid tips'}
               </button>
+
+              {emergency && <EmergencyNotice />}
             </form>
           </section>
 
@@ -127,8 +131,6 @@ export default function FirstAidPage() {
             <p className="text-sm font-semibold uppercase tracking-[0.24em] text-teal-700">
               Guidance Panel
             </p>
-
-            {emergency && <EmergencyNotice />}
 
             {aiError && (
               <div className="mt-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">

@@ -31,7 +31,7 @@ export default async function HomePage() {
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <Link
             href="/signup"
-            className="rounded-lg bg-teal-600 px-6 py-3 text-center font-semibold text-white transition hover:bg-teal-700"
+            className="rounded-lg bg-teal-700 px-6 py-3 text-center font-semibold text-white transition hover:bg-teal-800"
           >
             Create account
           </Link>

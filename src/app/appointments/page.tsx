@@ -237,10 +237,11 @@ export default function AppointmentsPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-5">
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="appointment-date-and-time" className="block text-sm font-semibold text-slate-700">
                   Appointment date and time
                 </label>
                 <input
+                  id="appointment-date-and-time"
                   type="datetime-local"
                   required
                   value={appointmentAt}
@@ -250,10 +251,11 @@ export default function AppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="reason-for-appointment" className="block text-sm font-semibold text-slate-700">
                   Reason for appointment
                 </label>
                 <input
+                  id="reason-for-appointment"
                   type="text"
                   required
                   value={reason}
@@ -264,10 +266,11 @@ export default function AppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="location" className="block text-sm font-semibold text-slate-700">
                   Location
                 </label>
                 <input
+                  id="location"
                   type="text"
                   value={location}
                   onChange={(event) => setLocation(event.target.value)}
@@ -277,10 +280,11 @@ export default function AppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-semibold text-slate-700">
+                <label htmlFor="notes" className="block text-sm font-semibold text-slate-700">
                   Notes
                 </label>
                 <textarea
+                  id="notes"
                   rows={4}
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
