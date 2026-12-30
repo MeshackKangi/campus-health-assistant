@@ -93,3 +93,8 @@ src/
 ## License
 
 This project is part of an academic initiative at Maseno University.
+
+## Student referral system
+
+The FHIR-based referral system (final-year project) lives in the same app at `/referrals`.
+Setup, architecture and roadmap: [docs/REFERRAL_SYSTEM.md](docs/REFERRAL_SYSTEM.md).
