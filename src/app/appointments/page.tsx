@@ -2,6 +2,7 @@
 
 import AppointmentCountdownBanner from '@/components/AppointmentCountdownBanner';
 import { useAuth } from '@/components/SupabaseProvider';
+import { splitAppointments } from '@/lib/appointments';
 import { supabase } from '@/lib/supabaseClient';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,12 +27,18 @@ function formatDateTime(value: string) {
   }).format(new Date(value));
 }
 
-function formatRemainingTime(value: string) {
-  const difference = new Date(value).getTime() - Date.now();
+function formatRemainingTime(value: string, now: number) {
+  const difference = new Date(value).getTime() - now;
   if (difference <= 0) return 'Appointment time reached';
   const hours = Math.floor(difference / 3600000);
   const minutes = Math.floor((difference % 3600000) / 60000);
   return `${hours}h ${minutes}m remaining`;
+}
+
+function statusLabel(status: string) {
+  if (status === 'cancelled') return 'Cancelled';
+  if (status === 'completed') return 'Completed';
+  return 'Date passed';
 }
 
 export default function AppointmentsPage() {
@@ -45,6 +52,13 @@ export default function AppointmentsPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 30000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
@@ -75,10 +89,11 @@ export default function AppointmentsPage() {
     loadAppointments();
   }, [user]);
 
-  const nextAppointment = useMemo(
-    () => appointments.find((item) => item.status === 'scheduled') ?? null,
-    [appointments]
+  const { upcoming, history } = useMemo(
+    () => splitAppointments(appointments, now),
+    [appointments, now]
   );
+  const nextAppointment = upcoming[0] ?? null;
 
   if (loading) {
     return <div className="min-h-screen bg-[#eef8f7]" />;
@@ -88,9 +103,15 @@ export default function AppointmentsPage() {
     event.preventDefault();
     if (!user) return;
 
-    setSaving(true);
     setError(null);
     setMessage(null);
+
+    if (new Date(appointmentAt).getTime() <= Date.now()) {
+      setError('Choose a date and time in the future.');
+      return;
+    }
+
+    setSaving(true);
 
     const { data, error } = await supabase
       .from('appointments')
@@ -112,13 +133,8 @@ export default function AppointmentsPage() {
           : error.message
       );
     } else if (data) {
-      setAppointments((current) =>
-        [...current, data].sort(
-          (first, second) =>
-            new Date(first.appointment_at).getTime() -
-            new Date(second.appointment_at).getTime()
-        )
-      );
+      setAppointments((current) => [...current, data]);
+      setNow(Date.now());
       setAppointmentAt('');
       setReason('');
       setLocation('');
@@ -129,9 +145,69 @@ export default function AppointmentsPage() {
     setSaving(false);
   };
 
+  const updateStatus = async (id: string, status: 'cancelled' | 'completed') => {
+    if (status === 'cancelled' && !window.confirm('Cancel this appointment?')) return;
+
+    setUpdatingId(id);
+    setError(null);
+    setMessage(null);
+
+    const { error } = await supabase
+      .from('appointments')
+      .update({ status })
+      .eq('id', id)
+      .select('id')
+      .single();
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setAppointments((current) =>
+        current.map((item) => (item.id === id ? { ...item, status } : item))
+      );
+      setMessage(
+        status === 'cancelled'
+          ? 'Appointment cancelled here. Let the clinic know if they are expecting you.'
+          : 'Appointment marked as completed.'
+      );
+    }
+
+    setUpdatingId(null);
+  };
+
+  const renderAppointment = (appointment: Appointment, isUpcoming: boolean) => (
+    <article key={appointment.id} className="rounded-2xl bg-white p-4 shadow-sm">
+      <p className="text-sm font-semibold text-slate-900">
+        {appointment.reason || 'Scheduled appointment'}
+      </p>
+      <p className="mt-2 text-sm text-slate-600">
+        {formatDateTime(appointment.appointment_at)}
+        {!isUpcoming && ` (${statusLabel(appointment.status)})`}
+      </p>
+      {appointment.location && (
+        <p className="mt-1 text-sm text-slate-600">Location: {appointment.location}</p>
+      )}
+      {appointment.notes && (
+        <p className="mt-3 text-sm leading-7 text-slate-600">{appointment.notes}</p>
+      )}
+      {appointment.status === 'scheduled' && (
+        <button
+          type="button"
+          disabled={updatingId !== null}
+          onClick={() => updateStatus(appointment.id, isUpcoming ? 'cancelled' : 'completed')}
+          className={`mt-3 text-sm font-semibold disabled:opacity-60 ${
+            isUpcoming ? 'text-red-700 hover:text-red-900' : 'text-teal-700 hover:text-teal-900'
+          }`}
+        >
+          {isUpcoming ? 'Cancel appointment' : 'Mark as completed'}
+        </button>
+      )}
+    </article>
+  );
+
   return (
     <main className="min-h-screen bg-[#eef8f7] px-4 py-6 text-slate-800 sm:px-6 lg:px-8">
-      <AppointmentCountdownBanner userId={user?.id} />
+      <AppointmentCountdownBanner key={nextAppointment?.id} userId={user?.id} />
 
       <div className="mx-auto max-w-6xl">
         <Link href="/dashboard" className="text-sm font-semibold text-teal-700 hover:text-teal-900">
@@ -245,37 +321,29 @@ export default function AppointmentsPage() {
                   </p>
                 )}
                 <p className="mt-4 inline-flex rounded-full bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-800">
-                  {formatRemainingTime(nextAppointment.appointment_at)}
+                  {formatRemainingTime(nextAppointment.appointment_at, now)}
                 </p>
               </div>
             ) : (
               <div className="mt-5 rounded-2xl bg-white p-5 text-sm leading-7 text-slate-600 shadow-sm">
-                No appointment has been booked yet.
+                You have no upcoming appointments.
               </div>
             )}
 
             <div className="mt-5 space-y-4">
-              {appointments.map((appointment) => (
-                <article key={appointment.id} className="rounded-2xl bg-white p-4 shadow-sm">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {appointment.reason || 'Scheduled appointment'}
-                  </p>
-                  <p className="mt-2 text-sm text-slate-600">
-                    {formatDateTime(appointment.appointment_at)}
-                  </p>
-                  {appointment.location && (
-                    <p className="mt-1 text-sm text-slate-600">
-                      Location: {appointment.location}
-                    </p>
-                  )}
-                  {appointment.notes && (
-                    <p className="mt-3 text-sm leading-7 text-slate-600">
-                      {appointment.notes}
-                    </p>
-                  )}
-                </article>
-              ))}
+              {upcoming.map((appointment) => renderAppointment(appointment, true))}
             </div>
+
+            {history.length > 0 && (
+              <>
+                <h2 className="mt-8 text-sm font-semibold text-slate-700">
+                  Past and cancelled
+                </h2>
+                <div className="mt-3 space-y-4">
+                  {history.map((appointment) => renderAppointment(appointment, false))}
+                </div>
+              </>
+            )}
           </aside>
         </div>
       </div>

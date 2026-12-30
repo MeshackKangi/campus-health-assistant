@@ -39,6 +39,7 @@ export default function HealthJournalPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
@@ -113,6 +114,28 @@ export default function HealthJournalPage() {
     }
 
     setSaving(false);
+  };
+
+  const handleDelete = async (entry: JournalEntry) => {
+    if (!window.confirm(`Delete "${entry.title}"? This cannot be undone.`)) return;
+
+    setDeletingId(entry.id);
+    setError(null);
+    setMessage(null);
+
+    const { error } = await supabase
+      .from('health_journal_entries')
+      .delete()
+      .eq('id', entry.id);
+
+    if (error) {
+      setError(error.message);
+    } else {
+      setEntries((current) => current.filter((item) => item.id !== entry.id));
+      setMessage('Journal entry deleted.');
+    }
+
+    setDeletingId(null);
   };
 
   return (
@@ -282,6 +305,15 @@ export default function HealthJournalPage() {
                       Next step: {entry.self_care_plan}
                     </p>
                   )}
+                  <button
+                    type="button"
+                    aria-label={`Delete entry: ${entry.title}`}
+                    disabled={deletingId !== null}
+                    onClick={() => handleDelete(entry)}
+                    className="mt-4 text-sm font-semibold text-red-700 hover:text-red-900 disabled:opacity-60"
+                  >
+                    {deletingId === entry.id ? 'Deleting...' : 'Delete entry'}
+                  </button>
                 </article>
               ))}
             </div>
