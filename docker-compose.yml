@@ -9,14 +9,14 @@ name: student-referral
 
 x-fhir: &fhir
   image: hapiproject/hapi:v8.8.0-1
-  mem_limit: 1100m
+  mem_limit: 1500m  # validating records needs far more than the Java heap alone
   restart: "no"
   depends_on:
     db:
       condition: service_healthy
 
 x-fhir-env: &fhir-env
-  JAVA_TOOL_OPTIONS: -Xmx640m -XX:MaxMetaspaceSize=320m -XX:+UseSerialGC
+  JAVA_TOOL_OPTIONS: -Xmx600m -XX:MaxMetaspaceSize=320m -XX:ReservedCodeCacheSize=96m -XX:+UseSerialGC
   spring.datasource.username: referral
   spring.datasource.password: simulated-data-only
   spring.datasource.driverClassName: org.postgresql.Driver
