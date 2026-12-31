@@ -7,11 +7,13 @@ export async function GET(request: Request) {
   const code = requestUrl.searchParams.get("code");
   const next = requestUrl.searchParams.get("next") ?? "/dashboard";
 
-  if (code) {
-    const cookieStore = await cookies();
-    const supabase = createClient(cookieStore);
-    await supabase.auth.exchangeCodeForSession(code);
-  }
+  // Google or Supabase refused, or the code was not accepted
+  const failed = new URL("/login?problem=google", requestUrl.origin);
+  if (!code) return NextResponse.redirect(failed);
+
+  const supabase = createClient(await cookies());
+  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  if (error) return NextResponse.redirect(failed);
 
   // "//other.site" also starts with "/", so compare the final origin instead
   const fallback = new URL("/dashboard", requestUrl.origin);

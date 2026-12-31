@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
+import { authMessage } from '@/lib/authMessages';
 import GoogleAuthButton from '@/components/GoogleAuthButton';
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
@@ -55,7 +56,7 @@ export default function SignUp() {
     });
 
     if (error) {
-      setError(error.message);
+      setError(authMessage(error));
     } else if (data.session) {
       router.push('/dashboard');
     } else {

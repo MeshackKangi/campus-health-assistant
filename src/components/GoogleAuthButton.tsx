@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { authMessage, LOGIN_SERVICE_DOWN, loginServiceAnswers } from "@/lib/authMessages";
 
 type GoogleAuthButtonProps = {
   mode: "login" | "signup";
@@ -16,6 +17,12 @@ export default function GoogleAuthButton({
   const handleGoogleAuth = async () => {
     setLoading(true);
     setError(null);
+
+    if (!(await loginServiceAnswers())) {
+      setError(LOGIN_SERVICE_DOWN);
+      setLoading(false);
+      return;
+    }
 
     const redirectTo = `${window.location.origin}/auth/callback?next=/dashboard`;
 
@@ -32,7 +39,7 @@ export default function GoogleAuthButton({
     });
 
     if (error) {
-      setError(error.message);
+      setError(authMessage(error));
       setLoading(false);
     }
   };

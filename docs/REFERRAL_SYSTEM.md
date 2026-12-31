@@ -30,7 +30,16 @@ Stop with `docker compose stop`. Records are kept. `docker compose down -v` dele
 | Rules and record building | `npm test` | nothing |
 | Exchange between both servers, FHIR validation | `npm run test:live` | both FHIR servers |
 | Full referral in a browser | `node tests/live/browser.mjs` | servers, seed, `npm run build`, `npm start`, Playwright |
+| Student sign-up and login in a browser | `node tests/live/signin.mjs` | app started as the file's first lines say, Playwright. No Supabase project |
 | Types, style | `npm run typecheck`, `npm run lint` | nothing |
+
+### Student login
+
+The referral pages do not use it: open `/referrals` and pick a role. The older student pages (`/login`, `/signup`, `/dashboard`, journal, appointments) need a running Supabase project:
+
+1. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local`, from the project's API settings. Restart the app after changing them.
+2. The project must not be paused. A paused project has no web address, and login says the service cannot be reached.
+3. For Google login, `http://localhost:3000/auth/callback` must be in the project's allowed redirect URLs and the Google provider must be on.
 
 ## Architecture
 

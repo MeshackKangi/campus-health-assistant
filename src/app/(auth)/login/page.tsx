@@ -1,15 +1,21 @@
 'use client';
-import { useState } from 'react';
+import { use, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabaseClient';
+import { authMessage, GOOGLE_LOGIN_FAILED } from '@/lib/authMessages';
 import GoogleAuthButton from '@/components/GoogleAuthButton';
 
-export default function Login() {
+type LoginProps = { searchParams: Promise<{ problem?: string }> };
+
+export default function Login({ searchParams }: LoginProps) {
+  const { problem } = use(searchParams);
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    problem === 'google' ? GOOGLE_LOGIN_FAILED : null
+  );
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -28,7 +34,7 @@ export default function Login() {
           'This account still shows as unconfirmed in Supabase. If it was created before you disabled Confirm Email, you may need to confirm it manually or create the account again.'
         );
       } else {
-        setError(error.message);
+        setError(authMessage(error));
       }
     } else {
       router.push('/dashboard');
